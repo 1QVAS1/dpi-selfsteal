@@ -1,5 +1,5 @@
 // Генерирует разметку свитка из эталонного текста tests/fixtures/scroll-text.txt
-// и вставляет её в site/index.html между маркерами <!--SCROLL_BODY--> … <!--/SCROLL_BODY-->.
+// и вставляет её в sites/chokepoint/index.html между маркерами <!--SCROLL_BODY--> … <!--/SCROLL_BODY-->.
 // Запуск: node tools/build-scroll.mjs
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -38,7 +38,7 @@ paras.forEach((p, i) => {
 });
 
 const block = `<!--SCROLL_BODY-->\n${out.map((l) => '      ' + l).join('\n')}\n      <!--/SCROLL_BODY-->`;
-const idxPath = join(root, 'site/index.html');
+const idxPath = join(root, 'sites/chokepoint/index.html');
 let html = readFileSync(idxPath, 'utf8');
 const re = /<!--SCROLL_BODY-->(?:[\s\S]*?<!--\/SCROLL_BODY-->)?/;
 if (!re.test(html)) throw new Error('marker <!--SCROLL_BODY--> not found');
