@@ -1,3 +1,18 @@
+# ALL-GARDEN — лоховые (ветка `all-garden`)
+
+> **Эта ветка** раздаёт вместо CHOKEPOINT сайт-заглушку **ALL-GARDEN** о растениях семейства лоховые (Elaeagnaceae) с переключателем языка RU/EN.
+> Инфраструктура (nginx, Docker, Let's Encrypt, режим REALITY, скрипты) та же, что в `main`, — инструкции ниже остаются в силе.
+>
+> - Страницы: `site/index.html`, `about.html`, `gallery.html`, `blog.html`, `404.html`.
+> - Стили и скрипт: `site/css/style.css`, `site/js/site.js`; шрифты — локальные из `site/fonts` (`site/css/fonts.css`).
+> - Иллюстрации — собственные SVG в `site/img/`.
+> - Язык: текст пишется парами `<span data-l="ru">…</span><span data-l="en">…</span>`; выбор запоминается в `localStorage`.
+> - Файлы CHOKEPOINT (`site/css/main.css`, `site/js/*` кроме `site.js`, `site/data`, `site/assets`) в ветке оставлены, но страницами all-garden не используются. Тест `tests/scroll-text.test.mjs` проверяет текст старой главной и в этой ветке падает — это ожидаемо.
+>
+> Развёртывание на новом сервере: `git clone -b all-garden …`, в `.env` указать `DOMAIN` и `LETSENCRYPT_EMAIL`, дальше — «Быстрый старт» ниже.
+
+---
+
 # CHOKEPOINT — информер о блокировках
 
 ## Оглавление
