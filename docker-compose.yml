@@ -19,7 +19,10 @@ services:
     environment:
       DOMAIN: ${DOMAIN:?Укажите DOMAIN в .env}
     volumes:
-      - ./site:/usr/share/nginx/html:ro
+      # выбранный сайт: SITE в .env (scripts/site.sh), по умолчанию all-garden
+      - ./sites/${SITE:-all-garden}:/usr/share/nginx/html:ro
+      # статические подписки /<32 hex>/… (README, раздел 9) — не зависят от сайта
+      - ./subs:/usr/share/nginx/subs:ro
       - ./nginx/templates:/etc/nginx/templates:ro
       - ./nginx/conf.d/00-http.conf:/etc/nginx/conf.d/00-http.conf:ro
       - ./nginx/snippets:/etc/nginx/snippets:ro
