@@ -264,7 +264,6 @@ docker compose ps                        # web — healthy
 ```bash
 cd /opt/site
 git pull
-chmod +x scripts/*.sh                          # site.sh — новый скрипт
 ./scripts/site.sh use chokepoint --no-apply    # иначе после пересоздания nginx откроется all-garden
 
 # статические подписки (каталоги site/<32 hex>/) переезжают в subs/
