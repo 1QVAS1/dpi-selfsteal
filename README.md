@@ -8,6 +8,9 @@
 4. [Быстрый старт](#4-быстрый-старт)
    - [Каталог установки](#каталог-установки)
    - [Миграция со старого пути](#миграция-со-старого-пути)
+   - [Выбор сайта](#выбор-сайта)
+   - [Как добавить новый сайт](#как-добавить-новый-сайт)
+   - [Обновление существующей установки](#обновление-существующей-установки)
 5. [Локальный запуск без домена](#5-локальный-запуск-без-домена)
 6. [TLS-сертификаты и автопродление](#6-tls-сертификаты-и-автопродление)
    - [Как это устроено](#как-это-устроено)
@@ -62,18 +65,33 @@
 
 Кроме самого сайта, в репозитории есть режим «сайт-заглушка для REALITY» в 3x-ui (раздел 8) и всё для схемы «вход ≠ выход»: скрипт выходного сервера и описание настройки (раздел 9, подробная инструкция — [docs/vpn-tspu-guide.md](docs/vpn-tspu-guide.md)). Для боевого входного сервера лендинг лучше заменить своим скучным сайтом, см. «Сайт-заглушка для боевого сервера» в разделе 9.
 
+**Несколько сайтов.** Кроме CHOKEPOINT, в репозитории есть другие self-steal сайты, и их число может расти. Каждый лежит в своём каталоге `sites/<имя>/`, а какой из них отдаёт nginx, задаёт переменная `SITE` в `.env` (раздел 4, «Выбор сайта»):
+
+| `SITE` | Сайт |
+| --- | --- |
+| `all-garden` *(по умолчанию)* | ALL-GARDEN — сайт о растениях семейства лоховые (облепиха, лох, гуми, шефердия): 5 страниц, русский и английский с переключателем языка. Нейтральная тема, подходит как заглушка для боевого сервера. |
+| `chokepoint` | CHOKEPOINT — лендинг, описанный выше. |
+
 ## 2. Структура репозитория
 
 ```text
 .
-├── site/                       # сайт (монтируется в nginx только для чтения)
-│   ├── index.html              # главная страница, внутри разметка свитка-пасхалки
-│   ├── 404.html                # страница 404 в стилистике сайта
-│   ├── css/                    # fonts.css, main.css, scroll.css (свиток), 404.css
-│   ├── js/                     # ES-модули: main, hero-canvas, reveal, news, scroll-modal, easter-egg-counter
-│   ├── data/news.json          # новости — правятся без изменения вёрстки
-│   ├── assets/                 # логотип и SVG-текстуры
-│   └── fonts/                  # woff2 (Inter, JetBrains Mono, Yeseva One, Cormorant Garamond) + лицензии OFL
+├── sites/                      # сайты, по каталогу на сайт; выбранный (SITE в .env) монтируется в nginx только для чтения
+│   ├── all-garden/             # по умолчанию: сайт о лоховых (RU/EN)
+│   │   ├── index.html, about.html, gallery.html, blog.html, 404.html
+│   │   ├── css/                # style.css, fonts.css
+│   │   ├── js/site.js          # переключатель языка, галерея
+│   │   ├── img/                # SVG-иллюстрации
+│   │   └── fonts/              # woff2 + лицензии OFL
+│   └── chokepoint/             # лендинг CHOKEPOINT (прежний каталог site/)
+│       ├── index.html          # главная страница, внутри разметка свитка-пасхалки
+│       ├── 404.html            # страница 404 в стилистике сайта
+│       ├── css/                # fonts.css, main.css, scroll.css (свиток), 404.css
+│       ├── js/                 # ES-модули: main, hero-canvas, reveal, news, scroll-modal, easter-egg-counter
+│       ├── data/news.json      # новости — правятся без изменения вёрстки
+│       ├── assets/             # логотип и SVG-текстуры
+│       └── fonts/              # woff2 (Inter, JetBrains Mono, Yeseva One, Cormorant Garamond) + лицензии OFL
+├── subs/                       # статические подписки /<32 hex>/… (раздел 9); содержимое не в git, от сайта не зависит
 ├── nginx/
 │   ├── templates/              # боевой конфиг-шаблон (envsubst подставляет ${DOMAIN})
 │   ├── local-templates/        # конфиг для локального режима https://localhost:8443
@@ -85,6 +103,7 @@
 │   ├── renew-certs.sh          # продление и reload nginx (для cron)
 │   ├── cron.sh                 # install / remove / status / run для расписания продления
 │   ├── reality.sh              # enable / disable / status / panel для режима REALITY
+│   ├── site.sh                 # list / current / use: выбор сайта
 │   ├── setup-exit.sh           # настройка выходного сервера B (раздел 9), запускается на B
 │   ├── lib.sh                  # общие функции скриптов
 │   └── selfsigned.py           # временный самоподписанный сертификат (запускается в контейнере certbot)
@@ -104,7 +123,7 @@
 ├── docker-compose.yml          # боевой режим: web (nginx) + certbot (profile)
 ├── docker-compose.local.yml    # локальный режим с самоподписанным сертификатом
 ├── docker-compose.reality.yml  # надстройка для режима REALITY (подключает scripts/reality.sh)
-└── .env.example                # DOMAIN и LETSENCRYPT_EMAIL
+└── .env.example                # DOMAIN, LETSENCRYPT_EMAIL и SITE
 ```
 
 ## 3. Требования
@@ -132,7 +151,7 @@ cd /opt/site
 chmod +x scripts/*.sh
 
 cp .env.example .env
-nano .env        # укажите DOMAIN и LETSENCRYPT_EMAIL
+nano .env        # укажите DOMAIN и LETSENCRYPT_EMAIL; SITE — какой сайт разворачивать (по умолчанию all-garden)
 ```
 
 Пробный выпуск на тестовом сервере Let's Encrypt. Он не упирается в лимиты, но браузеры такому сертификату не доверяют:
@@ -207,6 +226,58 @@ docker compose ps                        # web — healthy
 - Пока сертификат не перенесён, `init-letsencrypt.sh`, `renew-certs.sh` и `reality.sh` останавливаются с подсказкой, а не выпускают сертификат заново.
 - Когда всё работает, старые тома можно удалить: `docker volume rm chokepoint_letsencrypt chokepoint_certbot-webroot`.
 
+### Выбор сайта
+
+Сайты лежат в `sites/<имя>/`. nginx отдаёт тот, что указан в `SITE` в `.env`; если переменной нет — `all-garden`. Выбирать удобнее скриптом, он проверяет имя и сам пересоздаёт запущенный nginx:
+
+```bash
+./scripts/site.sh list                         # доступные сайты, * — выбранный
+./scripts/site.sh current                      # имя выбранного сайта
+./scripts/site.sh use chokepoint               # выбрать сайт и применить
+./scripts/site.sh use all-garden --no-apply    # только записать SITE в .env
+```
+
+- Работает в обоих режимах, обычном и REALITY (раздел 8): `docker compose` берёт `COMPOSE_FILE` из `.env`.
+- Сертификат, пути XHTTP и подписки 3x-ui, а также статические подписки в `subs/` (раздел 9) при смене сайта не меняются.
+- `site.sh`, `init-letsencrypt.sh` и `reality.sh` останавливаются с подсказкой, если в `SITE` опечатка. Голый `docker compose up -d` этого не проверяет: Docker смонтирует пустой каталог, и nginx начнёт отвечать 403/404. Поэтому меняйте сайт через `site.sh`.
+
+### Как добавить новый сайт
+
+Сайт — это каталог `sites/<имя>/`, больше нигде в репозитории регистрировать его не нужно: `site.sh list` находит сайты сам.
+
+1. Создайте `sites/<имя>/` (строчные латинские буквы, цифры, `.`, `_`, `-`) с `index.html` и `404.html`.
+2. Проверьте локально: `node tools/dev-server.mjs 8000 <имя>` — та же CSP, что в nginx.
+3. Выберите его: `./scripts/site.sh use <имя>`.
+4. Если сайт должен попасть в репозиторий — добавьте строку в таблицу сайтов в разделе 1. Тест `tests/nginx-templates.test.mjs` проверяет каждый каталог в `sites/` автоматически.
+
+Требования, которые накладывает конфиг nginx:
+
+- всё локально: CSP разрешает CSS, JS, шрифты и картинки только с самого сайта (`'self'`), картинки ещё и `data:`; внешние шрифты и CDN не загрузятся;
+- без инлайновых `<script>` и атрибутов `style="…"` — CSP их блокирует;
+- `404.html` отдаётся для любых несуществующих адресов, в том числе вложенных, поэтому ссылки на CSS и JS в нём абсолютные (`/css/…`);
+- не создавайте каталоги вида `/<32 hex>/` — это адреса статических подписок.
+
+### Обновление существующей установки
+
+Раньше сайт лежал в `site/`, теперь сайты — в `sites/<имя>/`, а по умолчанию разворачивается `all-garden`. Чтобы на работающем сервере остался CHOKEPOINT и сохранились подписки:
+
+```bash
+cd /opt/site
+git pull
+./scripts/site.sh use chokepoint --no-apply    # иначе после пересоздания nginx откроется all-garden
+
+# статические подписки (каталоги site/<32 hex>/) переезжают в subs/
+mkdir -p subs
+for d in site/*/; do n=$(basename "$d"); [[ "$n" =~ ^[0-9a-f]{32}$ ]] && mv -v "$d" subs/; done
+
+docker compose up -d     # пересоздать nginx с новыми томами
+docker compose ps        # web — healthy
+```
+
+- Если вы заменяли файлы в `site/` своим сайтом, перенесите их в `sites/<имя>/` и выберите его через `site.sh use`.
+- Старый каталог `site/` занесён в `.gitignore`; когда в нём ничего не осталось, его можно удалить.
+- Адреса подписок не меняются: `https://домен/<TOKEN>/файл.txt` теперь отдаётся из `subs/`.
+
 ## 5. Локальный запуск без домена
 
 Локальный режим поднимает тот же nginx с теми же заголовками на `https://localhost:8443`. Самоподписанный сертификат создаётся автоматически. Порт `8080` редиректит на HTTPS.
@@ -220,7 +291,7 @@ docker compose -f docker-compose.local.yml ps
 
 ```bash
 curl -kI https://localhost:8443/                    # 200, CSP, HSTS, Cache-Control
-curl -kI https://localhost:8443/data/news.json      # 200, короткий кэш
+curl -kI https://localhost:8443/data/news.json      # 200, короткий кэш (сайт chokepoint)
 curl -kI https://localhost:8443/no-such-page        # 404, своя страница
 curl -I  http://localhost:8080/                     # 301 → https://localhost:8443/
 ```
@@ -234,7 +305,8 @@ docker compose -f docker-compose.local.yml down
 Чтобы посмотреть сайт совсем без Docker, нужен Node.js:
 
 ```bash
-node tools/dev-server.mjs 8000      # http://localhost:8000
+node tools/dev-server.mjs 8000      # http://localhost:8000 (сайт из SITE в .env)
+node tools/dev-server.mjs 8000 chokepoint   # конкретный сайт
 ```
 
 ## 6. TLS-сертификаты и автопродление
@@ -352,7 +424,7 @@ journalctl -u site-renew.service -n 50
 
 ### Новости
 
-Новости хранятся в `site/data/news.json` и выводятся на странице через JS. Вёрстку трогать не нужно. Добавьте объект в массив `items`:
+Новости CHOKEPOINT хранятся в `sites/chokepoint/data/news.json` и выводятся на странице через JS. Вёрстку трогать не нужно. Добавьте объект в массив `items`:
 
 ```json
 {
@@ -369,17 +441,17 @@ journalctl -u site-renew.service -n 50
 - `date` — дата публикации источника в формате `ГГГГ-ММ-ДД`. Карточки сортируются по ней, новые идут сверху.
 - `id` — уникальный идентификатор. Под ним новость попадает в раздел «Источники» как «н13».
 - `tags` — ключи из объекта `tags` в начале файла: `russia`, `world`, `research`, `courts`, `society`. По ним работают фильтры.
-- Обновите поле `updated` и дату «Актуально на» в `site/index.html`: она указана в hero, в разделе новостей и в футере.
+- Обновите поле `updated` и дату «Актуально на» в `sites/chokepoint/index.html`: она указана в hero, в разделе новостей и в футере.
 
 Проверить, что JSON корректен:
 
 ```bash
-node -e "JSON.parse(require('fs').readFileSync('site/data/news.json','utf8')); console.log('ok')"
+node -e "JSON.parse(require('fs').readFileSync('sites/chokepoint/data/news.json','utf8')); console.log('ok')"
 ```
 
 ### Как применить изменения
 
-Каталог `site/` смонтирован в контейнер напрямую, поэтому перезапуск не нужен. Достаточно обновить файлы на сервере:
+Каталог выбранного сайта `sites/<SITE>/` смонтирован в контейнер напрямую, поэтому перезапуск не нужен. Смена самого сайта — через `scripts/site.sh use` (раздел 4). Достаточно обновить файлы на сервере:
 
 ```bash
 git pull
@@ -405,7 +477,7 @@ docker compose up -d --force-recreate web
 node tests/easter-egg-counter.test.mjs
 node tests/scroll-text.test.mjs
 node tests/nginx-templates.test.mjs
-bash tests/scripts.test.sh     # только на машине без настоящего crontab: тест подменяет crontab заглушкой
+bash tests/scripts.test.sh     # cron.sh, renew-certs.sh, reality.sh, site.sh; только на машине без настоящего crontab: тест подменяет crontab заглушкой
 bash tests/setup-exit.test.sh  # setup-exit.sh на заглушках (xray, ufw, systemctl); нужен node
 ```
 
@@ -589,7 +661,7 @@ XMUX задаётся в самом XHTTP-инбаунде: **Подключен
 | `SUB_PATH`, `SUB_JSON_PATH` | `/<случайно>/` | пути подписки и JSON-подписки |
 | `SUB_UPSTREAM` | `127.0.0.1:2096` | сервер подписок 3x-ui |
 
-Пути не могут пересекаться с файлами сайта (`/assets/`, `/css/`, `/js/`, `/fonts/`, `/data/`) и друг с другом, это проверяет скрипт.
+Пути не могут пересекаться с файлами сайта (`/assets/`, `/css/`, `/js/`, `/fonts/`, `/img/`, `/data/` и каталоги верхнего уровня любого сайта из `sites/`), с адресами статических подписок `/<32 hex>/` и друг с другом, это проверяет скрипт.
 
 ### Порядок при переходе между режимами
 
@@ -759,13 +831,13 @@ bash setup-exit.sh --entry IP_A
 
 **Ссылка XHTTP**, которую панель показывает у клиента: после `@` стоит **домен**, есть `security=tls`, `sni=домен`, `fp=firefox` (берётся из `externalProxy`), `alpn=h2` и `extra=` с настройками XHTTP. `extra` и XMUX задаются в настройках XHTTP-инбаунда в 3x-ui (раздел 8), отдельно править ссылки не нужно.
 
-**Подписка — рекомендуемый вариант: статический файл** в каталоге сайта. Каталог со случайным именем, по файлу на человека:
+**Подписка — рекомендуемый вариант: статический файл** в каталоге `subs/`. Каталог со случайным именем, по файлу на человека:
 
 ```bash
 TOKEN=$(openssl rand -hex 16)
 echo "Секретный каталог: $TOKEN"        # запишите
-mkdir -p /opt/site/site/$TOKEN
-nano /opt/site/site/$TOKEN/mama.txt
+mkdir -p /opt/site/subs/$TOKEN
+nano /opt/site/subs/$TOKEN/mama.txt
 ```
 
 ```text
@@ -776,11 +848,11 @@ nano /opt/site/site/$TOKEN/mama.txt
 vless://...XHTTP-ссылка этого человека...
 ```
 
-- Адрес подписки: `https://example.org/TOKEN/mama.txt`. nginx отдаёт файл как обычную статику, перезапуск не нужен.
+- Адрес подписки: `https://example.org/TOKEN/mama.txt`. nginx отдаёт файл из `subs/` с `Cache-Control: no-store`, перезапуск не нужен. Подписки не зависят от выбранного сайта и сохраняются при `site.sh use`. Имя файла не должно начинаться с точки.
 - `#socks-auth-mode: auto` и `#http-auth-mode: auto` заставляют Happ поставить пароль на локальный SOCKS/HTTP-прокси на телефоне, и другие приложения не смогут через него узнать про VPN.
 - У каждого человека свой клиент (свой UUID) в 3x-ui: при утечке видно, чей ключ светится.
 - **TCP-Reality-ссылку в подписку не включайте.** Reality-инбаунд остаётся на сервере как фронт на 443 и передаёт посторонние соединения в nginx, но клиенты подключаются через XHTTP.
-- Каталоги вида `site/<32 hex>/` занесены в `.gitignore`, `git pull` их не тронет.
+- Содержимое `subs/` занесено в `.gitignore`, `git pull` его не тронет.
 
 **Подписка через сервис 3x-ui** (`SUB_PATH` в разделе 8) продолжает работать. Директивы Happ к ней тоже применимы: заголовок, интервал обновления и пароль на локальный прокси задаются в настройках подписки панели (пароль на локальный прокси — начиная с 3x-ui 3.9.0, панель отдаёт его заголовками `Socks-Auth-Mode` и `Http-Auth-Mode`). Reality-инбаунд из такой подписки нужно исключить. Если ваша версия панели этого не умеет, используйте статический файл.
 
@@ -822,11 +894,11 @@ vless://...XHTTP-ссылка этого человека...
 - свои `404.html`, `favicon.ico`, `robots.txt`;
 - `server_tokens off` и `error_page 404 /404.html` в конфиге nginx уже есть.
 
-Файлы сайта кладутся в `/opt/site/site/`, перезапуск nginx не нужен.
+По умолчанию разворачивается нейтральный `all-garden` (раздел 1). Он тоже публичный и одинаков у всех, кто развернул репозиторий, поэтому свой уникальный сайт надёжнее: положите его в `/opt/site/sites/<имя>/` и выберите через `./scripts/site.sh use <имя>` (раздел 4, «Как добавить новый сайт»).
 
 ## 10. Пасхалка
 
-На сайте есть пасхалка.
+На сайте CHOKEPOINT есть пасхалка.
 
 ## 11. Частые проблемы
 
@@ -846,6 +918,8 @@ curl -s https://ifconfig.me    # IP сервера — должен совпад
 ```
 
 **Упёрлись в лимиты Let's Encrypt** (ошибка `too many certificates` или `too many failed authorizations`). Дождитесь окончания окна: обычно это неделя для повторных сертификатов и час для неудачных проверок. Пока ждёте, отлаживайтесь с `--staging` и `--dry-run`. Не запускайте `--force` без необходимости.
+
+**Вместо сайта 403 или пустая 404.** Скорее всего, опечатка в `SITE` в `.env`: Docker смонтировал несуществующий каталог как пустой. Выберите сайт заново, скрипт проверит имя и пересоздаст nginx: `./scripts/site.sh list`, затем `./scripts/site.sh use all-garden`.
 
 **cron не видит `docker`.** У cron минимальный `PATH`. Скрипты сами добавляют `/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin`. Если docker установлен в другое место, например через snap в `/snap/bin`, допишите путь в начало `scripts/lib.sh`. Пользователь, от имени которого стоит задача cron, должен иметь доступ к Docker: состоять в группе `docker` или быть root. Посмотрите `logs/renew.log`, ошибки вида «не найдена команда docker» попадают туда.
 

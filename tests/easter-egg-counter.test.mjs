@@ -1,7 +1,7 @@
 // Тесты логики счётчика пасхалки. Запуск: node tests/easter-egg-counter.test.mjs
 // Без зависимостей: только node:assert.
 import assert from 'node:assert/strict';
-import { EasterEggCounter, hintFor } from '../site/js/easter-egg-counter.js';
+import { EasterEggCounter, hintFor } from '../sites/chokepoint/js/easter-egg-counter.js';
 
 let passed = 0;
 function test(name, fn) {

@@ -2,7 +2,7 @@
 // переменным), и проверяет результат: нет неподставленных ${VAR}, скобки сбалансированы,
 // в режиме REALITY nginx не занимает 443 и есть нужные location.
 // Запуск: node tests/nginx-templates.test.mjs
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -73,6 +73,39 @@ t('compose-override: те же переменные, что в шаблоне', 
   const used = new Set([...stripComments(tpl).matchAll(/\$\{([A-Z_][A-Z0-9_]*)\}/g)].map((m) => m[1]));
   const compose = read('docker-compose.reality.yml') + read('docker-compose.yml');
   for (const v of used) assert.ok(compose.includes(`      ${v}: `), `переменная ${v} не передаётся в контейнер`);
+});
+
+t('несколько сайтов: compose монтирует sites/${SITE} (по умолчанию all-garden) и subs/', () => {
+  for (const f of ['docker-compose.yml', 'docker-compose.local.yml']) {
+    const c = read(f);
+    assert.ok(c.includes('./sites/${SITE:-all-garden}:/usr/share/nginx/html:ro'), `${f}: нет тома выбранного сайта`);
+    assert.ok(c.includes('./subs:/usr/share/nginx/subs:ro'), `${f}: нет тома subs`);
+    assert.ok(!/\.\/site:/.test(c), `${f}: остался старый том ./site`);
+  }
+  assert.match(read('.env.example'), /^SITE=all-garden$/m);
+});
+
+t('несколько сайтов: подписки /<32 hex>/ отдаются из subs/, а не из каталога сайта', () => {
+  const s = stripComments(read('nginx/snippets/site.conf'));
+  const i = s.indexOf('location ~ "^/[0-9a-f]{32}/');
+  assert.ok(i >= 0, 'нет location для подписок');
+  const block = s.slice(i, s.indexOf('\n}', i));
+  assert.ok(block.includes('root /usr/share/nginx/subs;'));
+  assert.ok(block.includes('no-store'));
+  assert.ok(block.includes('security-headers.conf'));
+  // regex-location подписок объявлен раньше запрета служебных файлов, но сам их не пропускает
+  assert.ok(block.includes('[^/.]'), 'имя файла подписки не должно начинаться с точки');
+});
+
+t('несколько сайтов: у каждого сайта есть index.html и 404.html, ссылки на CSS/JS локальные', () => {
+  const dir = new URL('../sites/', import.meta.url);
+  const sites = readdirSync(dir, { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name);
+  assert.ok(sites.includes('all-garden') && sites.includes('chokepoint'), `сайты: ${sites}`);
+  for (const s of sites) {
+    for (const f of ['index.html', '404.html']) assert.ok(existsSync(new URL(`${s}/${f}`, dir)), `${s}: нет ${f}`);
+    const html = read(`sites/${s}/index.html`);
+    assert.ok(!/<link[^>]+href="https?:/i.test(html) && !/<script[^>]+src="https?:/i.test(html), `${s}: внешние CSS/JS нарушат CSP`);
+  }
 });
 
 console.log(`\n${passed} passed`);

@@ -59,6 +59,10 @@ export FAKE_FP_COUNTER="$TMP/fp"
 # копия проекта, чтобы не трогать настоящие logs/ и .env
 PROJ="$TMP/proj"; mkdir -p "$PROJ"
 cp -r "$ROOT/scripts" "$PROJ/"
+# два тестовых сайта: каталоги sites/<имя>/ с index.html (настоящие сайты копировать незачем)
+for s in all-garden chokepoint; do mkdir -p "$PROJ/sites/$s/css"; echo "<p>$s</p>" >"$PROJ/sites/$s/index.html"; done
+mkdir -p "$PROJ/sites/chokepoint/about"   # каталог сайта, которого нет в списке типовых путей reality.sh
+mkdir -p "$PROJ/sites/empty-dir"   # без index.html — сайтом не считается
 chmod +x "$PROJ/scripts/"*.sh
 
 pass=0; failn=0
@@ -180,6 +184,40 @@ check "disable: COMPOSE_FILE удалён" bash -c "! grep -q '^COMPOSE_FILE=' '
 check "disable: параметры сохранены для повторного включения" test "$(envv SUB_PATH)" = "/mysub/"
 "$PROJ/scripts/reality.sh" status >"$TMP/out" 2>&1
 check "status: режим standard" grep -q "Режим: standard" "$TMP/out"
+
+echo "site.sh"
+"$PROJ/scripts/site.sh" current >"$TMP/out" 2>&1
+check "current: по умолчанию all-garden (SITE в .env нет)" grep -qx "all-garden" "$TMP/out"
+"$PROJ/scripts/site.sh" list >"$TMP/out" 2>&1
+check "list: оба сайта, выбранный отмечен *" bash -c "grep -qx '\* all-garden' '$TMP/out' && grep -qx '  chokepoint' '$TMP/out'"
+check "list: каталог без index.html не считается сайтом" bash -c "! grep -q empty-dir '$TMP/out'"
+"$PROJ/scripts/site.sh" use chokepoint --no-apply >/dev/null 2>&1; rc=$?
+check "use chokepoint --no-apply: код 0 ($rc)" test $rc -eq 0
+check "use: SITE записан в .env" test "$(envv SITE)" = "chokepoint"
+"$PROJ/scripts/site.sh" use chokepoint --no-apply >/dev/null 2>&1
+check "повторный use: без дублей SITE в .env" test "$(grep -c '^SITE=' "$ENVF")" -eq 1
+check "use: остальные переменные .env не тронуты" bash -c "grep -q '^DOMAIN=test.example$' '$ENVF' && grep -q '^SUB_PATH=/mysub/$' '$ENVF'"
+"$PROJ/scripts/reality.sh" status >"$TMP/out" 2>&1
+check "reality.sh status показывает сайт" grep -q "Сайт: chokepoint" "$TMP/out"
+for badsite in nosuch empty-dir "../etc" "Bad"; do
+  "$PROJ/scripts/site.sh" use "$badsite" --no-apply >/dev/null 2>&1; rc=$?
+  check "use $badsite: отказ ($rc)" test $rc -ne 0
+done
+check "после отказов SITE не изменился" test "$(envv SITE)" = "chokepoint"
+"$PROJ/scripts/reality.sh" enable --no-apply --xhttp-path /css/x/ >/dev/null 2>&1; rc=$?
+check "reality: путь в каталоге сайта /css/ отклонён ($rc)" test $rc -ne 0
+"$PROJ/scripts/reality.sh" enable --no-apply --xhttp-path /about/x/ >"$TMP/out" 2>&1; rc=$?
+check "reality: путь в каталоге /about/ любого сайта отклонён ($rc)" test $rc -ne 0
+check "reality: без 'command not found' в выводе" bash -c "! grep -q 'command not found' '$TMP/out'"
+"$PROJ/scripts/reality.sh" enable --no-apply --sub-path /0123456789abcdef0123456789abcdef/ >/dev/null 2>&1; rc=$?
+check "reality: путь как у статической подписки отклонён ($rc)" test $rc -ne 0
+sed -i 's/^SITE=.*/SITE=nosuch/' "$ENVF"
+"$PROJ/scripts/reality.sh" status >"$TMP/out" 2>&1; rc=$?
+check "несуществующий SITE в .env: скрипты останавливаются с подсказкой ($rc)" bash -c "[[ $rc -ne 0 ]] && grep -q 'не найден' '$TMP/out'"
+"$PROJ/scripts/site.sh" use all-garden --no-apply >/dev/null 2>&1
+check "use all-garden исправляет SITE" test "$(envv SITE)" = "all-garden"
+"$PROJ/scripts/site.sh" use all-garden >"$TMP/out" 2>&1
+check "use с применением: пересоздаёт web, если запущен" grep -q "docker compose up -d web" "$FAKE_DOCKER_LOG"
 
 echo
 echo "$pass passed, $failn failed"

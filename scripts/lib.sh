@@ -48,7 +48,39 @@ load_env() {
   LETSENCRYPT_EMAIL="$(env_get LETSENCRYPT_EMAIL || true)"
   [[ -n "$DOMAIN" ]] || die "в .env не задан DOMAIN"
   [[ "$DOMAIN" =~ ^[A-Za-z0-9.-]+$ ]] || die "DOMAIN содержит недопустимые символы: '$DOMAIN'"
-  export DOMAIN LETSENCRYPT_EMAIL
+  SITE="$(current_site)"
+  check_site "$SITE"
+  export DOMAIN LETSENCRYPT_EMAIL SITE
+}
+
+# --- выбор сайта: каталоги sites/<имя>/, имя — переменная SITE в .env ---
+DEFAULT_SITE="all-garden"
+SITES_DIR="$PROJECT_DIR/sites"
+
+# Имя выбранного сайта (из .env, иначе сайт по умолчанию).
+current_site() {
+  local s
+  s="$(env_get SITE || true)"
+  printf '%s' "${s:-$DEFAULT_SITE}"
+}
+
+# Имена доступных сайтов: каталоги sites/*/ с index.html.
+list_sites() {
+  local d
+  for d in "$SITES_DIR"/*/; do
+    [[ -f "$d/index.html" ]] && basename "$d"
+  done
+  return 0
+}
+
+valid_site_name() { [[ "$1" =~ ^[a-z0-9][a-z0-9._-]*$ ]]; }
+
+# Проверяет, что сайт существует. Иначе Docker смонтировал бы пустой каталог,
+# и вместо сайта nginx отдавал бы 403/404.
+check_site() {
+  local s="$1"
+  valid_site_name "$s" || die "SITE='$s': имя сайта — строчные латинские буквы, цифры, '.', '_', '-'"
+  [[ -f "$SITES_DIR/$s/index.html" ]] || die "сайт '$s' не найден (нет sites/$s/index.html). Доступные: $(list_sites | paste -sd ' ' -)"
 }
 
 # docker compose из каталога проекта

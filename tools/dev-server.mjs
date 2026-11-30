@@ -1,11 +1,26 @@
 // Мини-сервер для локального просмотра сайта без Docker (с той же CSP, что и в nginx).
-// Запуск: node tools/dev-server.mjs [порт]   →   http://localhost:8000
+// Запуск: node tools/dev-server.mjs [порт] [сайт]   →   http://localhost:8000
+// Сайт — имя каталога в sites/. Если не указан: SITE из окружения, затем SITE из .env,
+// затем all-garden.
 import { createServer } from 'node:http';
 import { readFile, stat } from 'node:fs/promises';
+import { existsSync, readFileSync } from 'node:fs';
 import { extname, join, normalize, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'site');
+const project = join(dirname(fileURLToPath(import.meta.url)), '..');
+const envSite = () => {
+  try {
+    const m = readFileSync(join(project, '.env'), 'utf8').match(/^[ \t]*SITE=["']?([^"'\r\n]*)/m);
+    return m ? m[1].trim() : '';
+  } catch { return ''; }
+};
+const site = process.argv[3] || process.env.SITE || envSite() || 'all-garden';
+if (!/^[a-z0-9][a-z0-9._-]*$/.test(site) || !existsSync(join(project, 'sites', site, 'index.html'))) {
+  console.error(`Сайт '${site}' не найден (нет sites/${site}/index.html)`);
+  process.exit(1);
+}
+const root = join(project, 'sites', site);
 const port = Number(process.argv[2]) || 8000;
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
@@ -28,4 +43,4 @@ createServer(async (req, res) => {
     res.writeHead(404, { 'Content-Type': TYPES['.html'], 'Content-Security-Policy': CSP });
     res.end(body);
   }
-}).listen(port, () => console.log(`http://localhost:${port}`));
+}).listen(port, () => console.log(`${site}: http://localhost:${port}`));

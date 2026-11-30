@@ -1,9 +1,9 @@
-// Сверяет текст свитка в site/index.html с эталоном tests/fixtures/scroll-text.txt (дословно, по абзацам).
+// Сверяет текст свитка в sites/chokepoint/index.html с эталоном tests/fixtures/scroll-text.txt (дословно, по абзацам).
 // Запуск: node tests/scroll-text.test.mjs
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 
-const html = readFileSync(new URL('../site/index.html', import.meta.url), 'utf8');
+const html = readFileSync(new URL('../sites/chokepoint/index.html', import.meta.url), 'utf8');
 const m = /<!--SCROLL_BODY-->([\s\S]*?)<!--\/SCROLL_BODY-->/.exec(html);
 assert.ok(m, 'маркеры SCROLL_BODY не найдены');
 const decode = (s) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');

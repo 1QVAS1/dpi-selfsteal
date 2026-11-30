@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 450">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="50%" r="75%"><stop offset="0" stop-color="#3B4A42"/><stop offset="1" stop-color="#121915"/></radialGradient>
+    <radialGradient id="sc" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#F4F7F5"/><stop offset=".7" stop-color="#C3CEC7"/><stop offset="1" stop-color="#8C9C93" stop-opacity=".2"/></radialGradient>
+    <g id="s">
+      <circle r="30" fill="url(#sc)"/>
+      <g stroke="#7E8F86" stroke-width="1" opacity=".8">
+        <path d="M0 0 L30 0"/><path d="M0 0 L26 15"/><path d="M0 0 L15 26"/><path d="M0 0 L0 30"/><path d="M0 0 L-15 26"/><path d="M0 0 L-26 15"/>
+        <path d="M0 0 L-30 0"/><path d="M0 0 L-26 -15"/><path d="M0 0 L-15 -26"/><path d="M0 0 L0 -30"/><path d="M0 0 L15 -26"/><path d="M0 0 L26 -15"/>
+      </g>
+      <circle r="5" fill="#6E7F76"/>
+    </g>
+  </defs>
+  <rect width="600" height="450" fill="url(#bg)"/>
+  <use href="#s" x="60" y="60"/><use href="#s" x="150" y="40"/><use href="#s" x="240" y="70"/><use href="#s" x="340" y="45"/><use href="#s" x="440" y="70"/><use href="#s" x="540" y="50"/>
+  <use href="#s" x="100" y="140"/><use href="#s" x="200" y="160"/><use href="#s" x="290" y="135"/><use href="#s" x="390" y="160"/><use href="#s" x="490" y="140"/><use href="#s" x="580" y="170"/>
+  <use href="#s" x="40" y="230"/><use href="#s" x="140" y="240"/><use href="#s" x="240" y="250"/><use href="#s" x="330" y="225"/><use href="#s" x="430" y="250"/><use href="#s" x="530" y="235"/>
+  <use href="#s" x="80" y="320"/><use href="#s" x="180" y="335"/><use href="#s" x="280" y="320"/><use href="#s" x="380" y="340"/><use href="#s" x="480" y="320"/><use href="#s" x="575" y="330"/>
+  <use href="#s" x="40" y="410"/><use href="#s" x="130" y="420"/><use href="#s" x="230" y="410"/><use href="#s" x="330" y="425"/><use href="#s" x="430" y="410"/><use href="#s" x="530" y="420"/>
+  <g font-family="monospace" font-size="12" fill="#C9D3CD" opacity=".7"><text x="20" y="440">×200</text></g>
+</svg>
