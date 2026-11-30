@@ -34,11 +34,19 @@ valid_path() { [[ "$1" =~ ^/[A-Za-z0-9._~/-]*/$ && "$1" != "/" && "$1" != *"//"*
 ADDR_RE='^[][0-9A-Za-z.:-]+:[0-9]{1,5}$'
 valid_addr() { [[ "$1" =~ $ADDR_RE ]]; }
 
-# пути сайта, которые нельзя занимать прокси-локациями
+# пути сайта, которые нельзя занимать прокси-локациями: служебные, типовые каталоги
+# статики, статические подписки /<32 hex>/ и каталоги верхнего уровня ЛЮБОГО сайта из
+# sites/ (сайт можно сменить позже через site.sh — пути прокси от этого не должны ломаться)
 reserved_path() {
   case "$1" in
-    /assets/*|/css/*|/js/*|/fonts/*|/data/*|/.well-known/*|/healthz*) return 0 ;;
+    /assets/*|/css/*|/js/*|/fonts/*|/img/*|/data/*|/.well-known/*|/healthz*) return 0 ;;
   esac
+  [[ "$1" =~ ^/[0-9a-f]{32}/ ]] && return 0
+  local top="${1#/}"; top="${top%%/*}" d
+  [[ -n "$top" ]] || return 1
+  for d in "$PROJECT_DIR"/sites/*/"$top"; do
+    [[ -e "$d" ]] && return 0
+  done
   return 1
 }
 
@@ -131,6 +139,7 @@ cmd_status() {
   load_env
   local mode; mode="$(current_mode)"
   echo "Режим: $mode"
+  echo "Сайт: $SITE"
   if [[ "$mode" == "reality" ]]; then
     printf '  %-22s %s\n' \
       REALITY_TARGET_LISTEN "$(val REALITY_TARGET_LISTEN 127.0.0.1:9443)" \
