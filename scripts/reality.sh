@@ -42,7 +42,8 @@ reserved_path() {
     /assets/*|/css/*|/js/*|/fonts/*|/img/*|/data/*|/.well-known/*|/healthz*) return 0 ;;
   esac
   [[ "$1" =~ ^/[0-9a-f]{32}/ ]] && return 0
-  local top="${1#/}"; top="${top%%/*}" d
+  local top="${1#/}" d
+  top="${top%%/*}"
   [[ -n "$top" ]] || return 1
   for d in "$PROJECT_DIR"/sites/*/"$top"; do
     [[ -e "$d" ]] && return 0
