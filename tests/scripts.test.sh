@@ -61,6 +61,7 @@ PROJ="$TMP/proj"; mkdir -p "$PROJ"
 cp -r "$ROOT/scripts" "$PROJ/"
 # два тестовых сайта: каталоги sites/<имя>/ с index.html (настоящие сайты копировать незачем)
 for s in all-garden chokepoint; do mkdir -p "$PROJ/sites/$s/css"; echo "<p>$s</p>" >"$PROJ/sites/$s/index.html"; done
+mkdir -p "$PROJ/sites/chokepoint/about"   # каталог сайта, которого нет в списке типовых путей reality.sh
 mkdir -p "$PROJ/sites/empty-dir"   # без index.html — сайтом не считается
 chmod +x "$PROJ/scripts/"*.sh
 
@@ -205,6 +206,9 @@ done
 check "после отказов SITE не изменился" test "$(envv SITE)" = "chokepoint"
 "$PROJ/scripts/reality.sh" enable --no-apply --xhttp-path /css/x/ >/dev/null 2>&1; rc=$?
 check "reality: путь в каталоге сайта /css/ отклонён ($rc)" test $rc -ne 0
+"$PROJ/scripts/reality.sh" enable --no-apply --xhttp-path /about/x/ >"$TMP/out" 2>&1; rc=$?
+check "reality: путь в каталоге /about/ любого сайта отклонён ($rc)" test $rc -ne 0
+check "reality: без 'command not found' в выводе" bash -c "! grep -q 'command not found' '$TMP/out'"
 "$PROJ/scripts/reality.sh" enable --no-apply --sub-path /0123456789abcdef0123456789abcdef/ >/dev/null 2>&1; rc=$?
 check "reality: путь как у статической подписки отклонён ($rc)" test $rc -ne 0
 sed -i 's/^SITE=.*/SITE=nosuch/' "$ENVF"
